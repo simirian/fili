@@ -92,6 +92,9 @@ int handle_input(char c) {
   case '\n':
     fili_chdir(entries[selection]->d_name);
     break;
+  case 'o':
+    printf("%s\n", entries[selection]->d_name);
+    return 0;
   }
   return 1;
 }
