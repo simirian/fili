@@ -50,10 +50,11 @@ void select_previous() {
 }
 
 void fili_chdir(char *name) {
-  chdir(name);
-  selection = 0;
-  get_entries();
-  render();
+  if (chdir(name) == 0) {
+    selection = 0;
+    get_entries();
+    render();
+  }
 }
 
 void get_entries() {
@@ -77,6 +78,8 @@ int handle_input(char c) {
   switch (c) {
   case 'q':
     return 0;
+  case 'Q':
+    return -1;
   case 'j':
     select_next();
     break;
@@ -104,9 +107,10 @@ int main(int argc, char **argv) {
   term_init();
   get_entries();
   render();
-  while (handle_input(getchar())) {
+  int result;
+  while ((result = handle_input(getchar())) > 0) {
     // spin -,,,-'''-,,,-'''-
   }
   term_reset();
-  return 0;
+  return -result;
 }
