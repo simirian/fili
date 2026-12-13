@@ -1,5 +1,8 @@
 #include <dirent.h>
+#include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <termios.h>
 #include <unistd.h>
 
@@ -7,31 +10,32 @@ struct termios old_tio;
 struct termios new_tio;
 size_t selection = 0;
 size_t nentries = 0;
-struct dirent **entries;
+struct dirent **entries = NULL;
+char *origin = NULL;
 
 void term_init();
 void term_reset();
 void select_next();
 void select_previous();
-int handle_input(char c);
+void fili_chdir(char *path);
 void get_entries();
 void render();
+int handle_input(char c);
 
 void term_init() {
   tcgetattr(STDIN_FILENO, &old_tio);
   new_tio = old_tio;
   new_tio.c_lflag &= ~(ICANON | ECHO);
   tcsetattr(STDIN_FILENO, TCSAFLUSH, &new_tio);
-  printf("\x1b[?1049h");
+  fprintf(stderr, "\x1b[?1049h");
 }
 
 void term_reset() {
   tcsetattr(STDIN_FILENO, TCSAFLUSH, &old_tio);
-  printf("\x1b[?1049l");
+  fprintf(stderr, "\x1b[?1049l");
 }
 
 void select_next() {
-  get_entries();
   selection += 1;
   if (selection >= nentries)
     selection = 0;
@@ -39,16 +43,39 @@ void select_next() {
 }
 
 void select_previous() {
-  get_entries();
   if (selection == 0)
     selection = nentries;
   selection -= 1;
   render();
 }
 
+void fili_chdir(char *name) {
+  chdir(name);
+  selection = 0;
+  get_entries();
+  render();
+}
+
+void get_entries() {
+  if (entries) {
+    for (size_t i = 0; i < nentries; ++i)
+      free(entries[i]);
+    free(entries);
+  }
+  nentries = scandir(".", &entries, NULL, NULL);
+}
+
+void render() {
+  char *cwd = getcwd(NULL, 0);
+  fprintf(stderr, "\x1b[H\x1b[J%s\n", cwd);
+  for (size_t i = 0; i < nentries; ++i)
+    fprintf(stderr, "%c %s\n", selection == i ? '>' : ' ', entries[i]->d_name);
+  free(cwd);
+}
+
 int handle_input(char c) {
   switch (c) {
-  case '\n':
+  case 'q':
     return 0;
   case 'j':
     select_next();
@@ -56,20 +83,21 @@ int handle_input(char c) {
   case 'k':
     select_previous();
     break;
+  case '-':
+    fili_chdir("..");
+    break;
+  case '_':
+    fili_chdir(origin);
+    break;
+  case '\n':
+    fili_chdir(entries[selection]->d_name);
+    break;
   }
   return 1;
 }
 
-void get_entries() { nentries = scandir(".", &entries, NULL, NULL); }
-
-void render() {
-  printf("\x1b[H\x1b[J");
-  for (size_t i = 0; i < nentries; ++i) {
-    printf("%c %s\n", selection == i ? '>' : ' ', entries[i]->d_name);
-  }
-}
-
 int main(int argc, char **argv) {
+  origin = getcwd(NULL, 0);
   term_init();
   get_entries();
   render();
