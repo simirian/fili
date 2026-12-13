@@ -22,8 +22,8 @@ dream.
 
 ## Appearance
 
-- [ ] `v` toggles visibility of hidden files
-- [ ] `V` toggles visibility of `.` and `..`
+- [x] `v` toggles visibility of hidden files
+- [x] `V` toggles visibility of `.` and `..`
 - [ ] `i` changes the stat mode between none, status line, and columns
 - [ ] `f` toggles the file type indicator like `ls -F`
 

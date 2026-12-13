@@ -12,7 +12,10 @@ size_t selection = 0;
 size_t nentries = 0;
 struct dirent **entries = NULL;
 char *origin = NULL;
+uint8_t hide_implicit = 1;
+uint8_t hide_dot = 1;
 
+int scan_filter(const struct dirent *dirent);
 void term_init();
 void term_reset();
 void select_next();
@@ -21,6 +24,19 @@ void fili_chdir(char *path);
 void get_entries();
 void render();
 int handle_input(char c);
+
+int scan_filter(const struct dirent *dirent) {
+  if (hide_implicit)
+    if (strcmp(dirent->d_name, ".") == 0 || strcmp(dirent->d_name, "..") == 0)
+      return 0;
+  if (hide_dot && dirent->d_name[0] == '.') {
+    if (dirent->d_name[1] != '.')
+      return 0;
+    if (dirent->d_name[2] != 0)
+      return 0;
+  }
+  return 1;
+}
 
 void term_init() {
   tcgetattr(STDIN_FILENO, &old_tio);
@@ -63,12 +79,12 @@ void get_entries() {
       free(entries[i]);
     free(entries);
   }
-  nentries = scandir(".", &entries, NULL, NULL);
+  nentries = scandir(".", &entries, scan_filter, NULL);
 }
 
 void render() {
   char *cwd = getcwd(NULL, 0);
-  fprintf(stderr, "\x1b[H\x1b[J%s\n", cwd);
+  fprintf(stderr, "\x1b[H\x1b[J%s %b %b\n", cwd, hide_dot, hide_implicit);
   for (size_t i = 0; i < nentries; ++i)
     fprintf(stderr, "%c %s\n", selection == i ? '>' : ' ', entries[i]->d_name);
   free(cwd);
@@ -80,6 +96,9 @@ int handle_input(char c) {
     return 0;
   case 'Q':
     return -1;
+  case 'o':
+    printf("%s\n", entries[selection]->d_name);
+    return 0;
   case 'j':
     select_next();
     break;
@@ -95,9 +114,16 @@ int handle_input(char c) {
   case '\n':
     fili_chdir(entries[selection]->d_name);
     break;
-  case 'o':
-    printf("%s\n", entries[selection]->d_name);
-    return 0;
+  case 'v':
+    hide_dot = !hide_dot;
+    get_entries();
+    render();
+    break;
+  case 'V':
+    hide_implicit = !hide_implicit;
+    get_entries();
+    render();
+    break;
   }
   return 1;
 }
