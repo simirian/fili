@@ -31,6 +31,11 @@ void expand_dir(const char *path);
 void collapse_dir(const char *path);
 
 /**
+ * Collapses all directories which are currently expanded.
+ */
+void collapse_all_dirs();
+
+/**
  * Checks if a path leads to an expanded directory.
  * @param path The path to check.
  * @returns the index of the expanded directory, ndirs if it isn't expanded.

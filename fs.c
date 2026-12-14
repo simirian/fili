@@ -35,6 +35,8 @@ void expand_dir(const char *path) {
     return;
   if (!S_ISDIR(st.st_mode))
     return;
+  // TODO at some point it would be smart to test if the loop below or the
+  // syscall above is slower
   for (size_t i = 0; i < ndirs; ++i)
     if (strcmp(path, dirs[i]) == 0)
       return;
@@ -59,6 +61,16 @@ void collapse_dir(const char *path) {
       }
       return;
     }
+  }
+}
+
+void collapse_all_dirs() {
+  if (dirs) {
+    for (size_t i = 0; i < ndirs; ++i)
+      free(dirs[i]);
+    free(dirs);
+    ndirs = 0;
+    dirs = NULL;
   }
 }
 

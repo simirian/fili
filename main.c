@@ -16,7 +16,7 @@ void term_init();
 void term_reset();
 void select_next();
 void select_previous();
-void fili_chdir(char *path);
+void change_root(char *path);
 void render();
 int handle_input(char c);
 
@@ -47,9 +47,10 @@ void select_previous() {
   render();
 }
 
-void fili_chdir(char *name) {
+void change_root(char *name) {
   if (chdir(name) == 0) {
     selection = 0;
+    collapse_all_dirs();
     update_entries();
     render();
   }
@@ -104,13 +105,13 @@ int handle_input(char c) {
     select_previous();
     break;
   case '-':
-    fili_chdir("..");
+    change_root("..");
     break;
   case '_':
-    fili_chdir(origin);
+    change_root(origin);
     break;
   case '\n':
-    fili_chdir(entries[selection]);
+    change_root(entries[selection]);
     break;
   case 'v':
     hide_dot = !hide_dot;
