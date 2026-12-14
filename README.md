@@ -7,13 +7,19 @@ dream.
 - [x] `q` quits without printing
 - [x] `Q` quits with exit code 1 and doesn't print
 - [x] `o` quits and prints current selection
+    - [ ] should probably print the current selection relative to the origin
 
 ## Navigation
 
 - [x] `j` selects the next entry
+    - [ ] scroll down
 - [x] `k` selects the previous entry
-- [ ] `h` collapses a directory
-- [ ] `l` expands a directory
+    - [ ] scroll up
+- [x] `l` expands a directory
+- [ ] `L` recursively expand all directories
+- [x] `h` collapses a directory
+    - [ ] close parent when closing a non-directory or closed directory child
+- [ ] `H` collapses all directories
 - [x] `-` moves up a directory
 - [x] `_` moves to the origin (where `fili` was invoked)
 - [x] `\n` moves into the selected directory

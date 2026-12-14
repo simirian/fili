@@ -1,4 +1,5 @@
-#include <dirent.h>
+#include "fs.h"
+
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,34 +10,15 @@
 struct termios old_tio;
 struct termios new_tio;
 size_t selection = 0;
-size_t nentries = 0;
-struct dirent **entries = NULL;
 char *origin = NULL;
-uint8_t hide_implicit = 1;
-uint8_t hide_dot = 1;
 
-int scan_filter(const struct dirent *dirent);
 void term_init();
 void term_reset();
 void select_next();
 void select_previous();
 void fili_chdir(char *path);
-void get_entries();
 void render();
 int handle_input(char c);
-
-int scan_filter(const struct dirent *dirent) {
-  if (hide_implicit)
-    if (strcmp(dirent->d_name, ".") == 0 || strcmp(dirent->d_name, "..") == 0)
-      return 0;
-  if (hide_dot && dirent->d_name[0] == '.') {
-    if (dirent->d_name[1] != '.')
-      return 0;
-    if (dirent->d_name[2] != 0)
-      return 0;
-  }
-  return 1;
-}
 
 void term_init() {
   tcgetattr(STDIN_FILENO, &old_tio);
@@ -68,26 +50,42 @@ void select_previous() {
 void fili_chdir(char *name) {
   if (chdir(name) == 0) {
     selection = 0;
-    get_entries();
+    update_entries();
     render();
   }
 }
 
-void get_entries() {
-  if (entries) {
-    for (size_t i = 0; i < nentries; ++i)
-      free(entries[i]);
-    free(entries);
+char *create_entry_str(const char *entry) {
+  size_t elen = strlen(entry);
+  size_t lead = 0;
+  size_t last = 0;
+  for (size_t i = 0; i < elen; ++i) {
+    if (entry[i] == '/') {
+      ++lead;
+      last = i;
+    }
   }
-  nentries = scandir(".", &entries, scan_filter, NULL);
+  char *str = malloc(sizeof(char) * lead * 2 + elen - last);
+  for (size_t i = 0; i < lead; ++i) {
+    str[i * 2] = ' ';
+    str[i * 2 + 1] = ' ';
+  }
+  memcpy(str + 2 * lead, entry + last + (last > 0), elen - last);
+  str[lead * 2 + elen - last] = 0;
+  return str;
 }
 
 void render() {
   char *cwd = getcwd(NULL, 0);
-  fprintf(stderr, "\x1b[H\x1b[J%s %b %b\n", cwd, hide_dot, hide_implicit);
-  for (size_t i = 0; i < nentries; ++i)
-    fprintf(stderr, "%c %s\n", selection == i ? '>' : ' ', entries[i]->d_name);
+  fprintf(stderr, "\x1b[H\x1b[J%s\n", cwd);
   free(cwd);
+  for (size_t i = 0; i < nentries; ++i) {
+    char *entry_str = create_entry_str(entries[i]);
+    fprintf(stderr, "%s\n", entry_str);
+    free(entry_str);
+  }
+  fprintf(stderr, "\x1b[%zu;1H", selection + 2);
+  fflush(stderr);
 }
 
 int handle_input(char c) {
@@ -97,7 +95,7 @@ int handle_input(char c) {
   case 'Q':
     return -1;
   case 'o':
-    printf("%s\n", entries[selection]->d_name);
+    printf("%s\n", entries[selection]);
     return 0;
   case 'j':
     select_next();
@@ -112,16 +110,26 @@ int handle_input(char c) {
     fili_chdir(origin);
     break;
   case '\n':
-    fili_chdir(entries[selection]->d_name);
+    fili_chdir(entries[selection]);
     break;
   case 'v':
     hide_dot = !hide_dot;
-    get_entries();
+    update_entries();
     render();
     break;
   case 'V':
     hide_implicit = !hide_implicit;
-    get_entries();
+    update_entries();
+    render();
+    break;
+  case 'l':
+    expand_dir(entries[selection]);
+    update_entries();
+    render();
+    break;
+  case 'h':
+    collapse_dir(entries[selection]);
+    update_entries();
     render();
     break;
   }
@@ -131,7 +139,7 @@ int handle_input(char c) {
 int main(int argc, char **argv) {
   origin = getcwd(NULL, 0);
   term_init();
-  get_entries();
+  update_entries();
   render();
   int result;
   while ((result = handle_input(getchar())) > 0) {
