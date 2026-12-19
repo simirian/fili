@@ -124,15 +124,8 @@ void add_dir_entries(const char *path) {
   for (size_t i = 0; i < nents; ++i) {
     char *childpath = join_paths(path, ents[i]->d_name);
     add_path_entry(childpath);
-    FILE *f = fopen("/home/simi/Source/fili/log", "a");
-    fprintf(f, "checking for %s in dirs\n", childpath);
-    fclose(f);
-    if (get_dir_index(childpath) != ndirs) {
-      FILE *f = fopen("/home/simi/Source/fili/log", "a");
-      fprintf(f, "  found it!\n");
-      fclose(f);
+    if (get_dir_index(childpath) != ndirs)
       add_dir_entries(childpath);
-    }
     free(ents[i]);
   }
   free(ents);
