@@ -92,9 +92,7 @@ int filter_entry(const struct dirent *dirent) {
     if (strcmp(dirent->d_name, ".") == 0 || strcmp(dirent->d_name, "..") == 0)
       return 0;
   if (hide_dot && dirent->d_name[0] == '.') {
-    if (dirent->d_name[1] != '.')
-      return 0;
-    if (dirent->d_name[2] != 0)
+    if (dirent->d_name[1] != '.' && dirent->d_name[2] != 0)
       return 0;
   }
   return 1;
