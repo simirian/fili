@@ -66,7 +66,7 @@ char *create_entry_str(const char *entry) {
       last = i;
     }
   }
-  char *str = malloc(sizeof(char) * lead * 2 + elen - last);
+  char *str = malloc(sizeof(char) * (lead * 2 + elen - last + 1));
   for (size_t i = 0; i < lead; ++i) {
     str[i * 2] = ' ';
     str[i * 2 + 1] = ' ';
