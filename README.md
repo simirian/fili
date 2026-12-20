@@ -12,9 +12,7 @@ dream.
 ## Navigation
 
 - [x] `j` selects the next entry
-    - [ ] scroll down
 - [x] `k` selects the previous entry
-    - [ ] scroll up
 - [x] `l` expands a directory
 - [ ] `L` recursively expand all directories
 - [x] `h` collapses a directory

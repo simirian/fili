@@ -51,13 +51,14 @@ void collapse_dir(const char *path) {
   for (size_t i = 0; i < ndirs; ++i) {
     if (strcmp(path, dirs[i]) == 0) {
       free(dirs[i]);
-      memmove(dirs + i, dirs + i + 1, sizeof(char *) * (ndirs - i - 1));
-      if (ndirs == 1) {
+      if (i < ndirs - 1)
+        memmove(dirs + i, dirs + i + 1, sizeof(char *) * (ndirs - 1 - i));
+      --ndirs;
+      if (ndirs == 0) {
         free(dirs);
-        --ndirs;
         dirs = NULL;
       } else {
-        dirs = realloc(dirs,  sizeof(char *) * --ndirs);
+        dirs = realloc(dirs,  sizeof(char *) * ndirs);
       }
       return;
     }
